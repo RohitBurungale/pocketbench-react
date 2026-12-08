@@ -3,7 +3,10 @@ import { categories, tools } from './tools';
 import useStored from './useStored.js';
 import Icon from './components/Icon.jsx';
 
-const catOf = (id) => categories.find((c) => c.id === id) ?? { id, name: id, color: '#d3dae3' };
+// One colour per category, chosen to sit well with the navy and teal theme.
+const COLORS = { images: '#2563eb', pdf: '#c2413b', text: '#7c4dbe', developer: '#0b7a75', security: '#2f7d45', files: '#a66300', media: '#be3a75' };
+const colorOf = (id) => COLORS[id] ?? '#556477';
+const catOf = (id) => categories.find((c) => c.id === id) ?? { id, name: id };
 const inCategory = (id) => tools.filter((t) => t.category === id || t.also === id);
 const POPULAR = ['compress', 'pdf-merge', 'json', 'password', 'screen-recorder', 'zip-create', 'words', 'jwt'];
 const ABOUT = {
@@ -29,7 +32,7 @@ function Cards({ list, empty }) {
       {list.map((tool) => {
         const cat = catOf(tool.category);
         return (
-          <a key={tool.id} className="card" href={`#/t/${tool.id}`} style={{ '--tint': cat.color }}>
+          <a key={tool.id} className="card" href={`#/t/${tool.id}`} style={{ '--tint': colorOf(tool.category) }}>
             <span className="tile-icon"><Icon name={cat.id} size={22} /></span>
             <span className="card-text">
               <b>{tool.name}</b>
@@ -78,8 +81,8 @@ function Home({ onSearch }) {
       <h2>Pick a category</h2>
       <div className="cats">
         {categories.map((c) => (
-          <a key={c.id} className="cat" href={`#/c/${c.id}`} style={{ '--tint': c.color }}>
-            <Icon name={c.id} size={30} />
+          <a key={c.id} className="cat" href={`#/c/${c.id}`} style={{ '--tint': colorOf(c.id) }}>
+            <span className="cat-icon"><Icon name={c.id} size={22} /></span>
             <b>{c.name}</b>
             <span>{ABOUT[c.id]}</span>
             <small>{inCategory(c.id).length} tools</small>
@@ -173,7 +176,7 @@ export default function App() {
     const Tool = tool.component;
     const saved = favs.includes(tool.id);
     content = (
-      <section className="bench" style={{ '--tint': catOf(tool.category).color }}>
+      <section className="bench" style={{ '--tint': colorOf(tool.category) }}>
         <div className="heading">
           <span className="tile-icon"><Icon name={tool.category} size={24} /></span>
           <h1>{tool.name}</h1>
@@ -204,7 +207,8 @@ export default function App() {
 
   return (
     <div className={open ? 'layout' : 'layout closed'}>
-      <aside>
+      <button className="backdrop" onClick={() => setOpen(false)} aria-label="Close menu" />
+      <aside onClick={(e) => { if (e.target.closest('a') && !matchMedia('(min-width: 800px)').matches) setOpen(false); }}>
         <a className="brand" href="#/"><span className="logo" aria-hidden="true" />PocketBench</a>
         <nav>
           {link('#/', 'home', 'Home', route.page === '')}
@@ -213,7 +217,7 @@ export default function App() {
           <p className="muted label">Categories</p>
           {categories.map((c) => (
             <a key={c.id} className={category?.id === c.id ? 'nav active' : 'nav'} href={`#/c/${c.id}`}>
-              <span className="dot" style={{ background: c.color }}><Icon name={c.id} size={15} /></span>
+              <span className="dot" style={{ '--tint': colorOf(c.id) }}><Icon name={c.id} size={15} /></span>
               {c.name}
               <span className="count">{tools.filter((t) => (t.category === c.id || t.also === c.id)).length}</span>
             </a>
@@ -239,6 +243,14 @@ export default function App() {
           <footer className="muted">PocketBench · Free browser tools by <a href="https://github.com/RohitBurungale" target="_blank" rel="noreferrer">Rohit Burungale</a></footer>
         </main>
       </div>
+
+      <nav className="tabbar" aria-label="Quick navigation">
+        <a href="#/" onClick={() => setQuery('')} className={route.page === '' ? 'active' : ''}><Icon name="home" size={22} />Home</a>
+        <button onClick={() => { setOpen(false); search.current.focus(); }}><Icon name="search" size={22} />Search</button>
+        <a href="#/recent" onClick={() => setQuery('')} className={route.page === 'recent' ? 'active' : ''}><Icon name="recent" size={22} />Recent</a>
+        <a href="#/favorites" onClick={() => setQuery('')} className={route.page === 'favorites' ? 'active' : ''}><Icon name="star" size={22} />Favorites</a>
+        <button onClick={() => setOpen(!open)} aria-expanded={open}><Icon name="menu" size={22} />Menu</button>
+      </nav>
     </div>
   );
 }
