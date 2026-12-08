@@ -207,7 +207,7 @@ export default function App() {
 
   return (
     <div className={open ? 'layout' : 'layout closed'}>
-      <button className="backdrop" onClick={() => setOpen(false)} aria-label="Close menu" />
+      {open && <button className="backdrop" onClick={() => setOpen(false)} aria-label="Close menu" />}
       <aside onClick={(e) => { if (e.target.closest('a') && !matchMedia('(min-width: 800px)').matches) setOpen(false); }}>
         <a className="brand" href="#/"><span className="logo" aria-hidden="true" />PocketBench</a>
         <nav>
@@ -233,7 +233,7 @@ export default function App() {
             {category && <> / <a href={`#/c/${category.id}`}>{category.name}</a></>}
           </span>
           <input ref={search} type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tools (Ctrl+K)" aria-label="Search all tools" />
+            placeholder="Search tools" aria-label="Search all tools" />
           <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
