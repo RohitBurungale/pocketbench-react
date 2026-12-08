@@ -22,6 +22,22 @@ function palette(bitmap) {
   return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([hex]) => hex);
 }
 
+function ascii(bitmap) {
+  const w = Math.min(100, bitmap.width);
+  const [c, x] = canvasOf(w, (bitmap.height / bitmap.width) * w * 0.5);
+  x.fillStyle = 'white';
+  x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(bitmap, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  const chars = '@%#*+=-:. ';
+  let out = '';
+  for (let i = 0; i < d.length; i += 4) {
+    out += chars[Math.round(((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255) * (chars.length - 1))];
+    if ((i / 4 + 1) % c.width === 0) out += '\n';
+  }
+  return out;
+}
+
 function ImageInfo({ mode }) {
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
@@ -31,7 +47,7 @@ function ImageInfo({ mode }) {
     if (!file) return;
     try {
       const bitmap = await createImageBitmap(file);
-      setInfo({ file, w: bitmap.width, h: bitmap.height, colors: palette(bitmap), data: await read(file) });
+      setInfo({ file, w: bitmap.width, h: bitmap.height, colors: palette(bitmap), art: ascii(bitmap), data: await read(file) });
       setError('');
     } catch {
       setInfo(null);
@@ -52,6 +68,12 @@ function ImageInfo({ mode }) {
             <span key={c} className="swatch"><i style={{ background: c }} />{c}</span>
           ))}
         </div>
+      )}
+      {info && mode === 'ascii' && (
+        <>
+          <pre className="ascii">{info.art}</pre>
+          <div className="row"><CopyButton text={info.art} /></div>
+        </>
       )}
       {info && mode === 'base64' && (
         <>

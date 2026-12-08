@@ -149,5 +149,6 @@ export const imageTools = [
 
   info('dimensions', 'Image Details', 'Check pixel size, file size and format.', 'size'),
   info('palette', 'Colour Palette', 'Find the main colours in a picture.', 'palette'),
+  { ...info('ascii', 'Image to ASCII', 'Turn a picture into text art.', 'ascii'), also: 'text' },
   info('image-base64', 'Image to Base64', 'Get a data URL for your code.', 'base64'),
 ];

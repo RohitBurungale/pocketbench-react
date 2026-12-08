@@ -211,3 +211,6 @@ export const pdfTools = [
       ...doc.getPages().map((p, i) => `Page ${i + 1}: ${Math.round(p.getWidth())} × ${Math.round(p.getHeight())} pt`)].join('\n') };
   } }),
 ];
+
+// These also appear in the Text category.
+pdfTools.forEach((t) => { if (['pdf-text', 'text-pdf'].includes(t.id)) t.also = 'text'; });

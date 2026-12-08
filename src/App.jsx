@@ -13,7 +13,8 @@ function Cards({ list, empty }) {
   return (
     <div className="grid">
       {list.map((tool) => {
-        const cat = categories.find((c) => c.id === tool.category);
+        // Fallback so one unknown category cannot blank the whole page.
+        const cat = categories.find((c) => c.id === tool.category) ?? { name: tool.category, color: '#d3dae3' };
         return (
           <a key={tool.id} className="card" href={`#/t/${tool.id}`}>
             <span className="cardtop">
@@ -141,7 +142,8 @@ export default function App() {
       </section>
     );
   } else if (route.page === 'c' && category) {
-    content = <Listing key={category.id} title={`${category.name} tools`} list={tools.filter((t) => t.category === category.id)} />;
+    content = <Listing key={category.id} title={`${category.name} tools`} list={tools.filter((t) => (t.category === category.id || t.also === category.id))
+      .map((t) => (category.id === 'security' && t.also === 'security' ? { ...t, group: 'More tools' } : t))} />;
     if (category.id === 'images') content = <>{content}<About /></>;
   } else if (route.page === 'recent') {
     content = <Listing key="recent" title="Recent" list={byIds(recent)} empty="Tools you open will appear here." />;
@@ -164,7 +166,7 @@ export default function App() {
             <a key={c.id} className={category?.id === c.id ? 'nav active' : 'nav'} href={`#/c/${c.id}`}>
               <i style={{ background: c.color }} />
               {c.name}
-              <span className="count">{tools.filter((t) => t.category === c.id).length}</span>
+              <span className="count">{tools.filter((t) => (t.category === c.id || t.also === c.id)).length}</span>
             </a>
           ))}
         </nav>

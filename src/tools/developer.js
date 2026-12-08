@@ -267,3 +267,8 @@ export const developerTools = [
   gen('sha512', 'SHA-512 Hash', 'A longer fingerprint.', 'Hello', sha('SHA-512')),
   gen('sha1', 'SHA-1 Hash', 'For old systems only, not for security.', 'Hello', sha('SHA-1')),
 ];
+
+// These also appear in the Text category.
+developerTools.forEach((t) => {
+  if (t.group === 'Naming' || ['diff', 'code-points'].includes(t.id)) t.also = 'text';
+});
