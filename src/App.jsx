@@ -1,6 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { categories, tools } from './tools';
 import useStored from './useStored.js';
+import Icon from './components/Icon.jsx';
+
+const catOf = (id) => categories.find((c) => c.id === id) ?? { id, name: id, color: '#d3dae3' };
+const inCategory = (id) => tools.filter((t) => t.category === id || t.also === id);
+const POPULAR = ['compress', 'pdf-merge', 'json', 'password', 'screen-recorder', 'zip-create', 'words', 'jwt'];
+const ABOUT = {
+  images: 'Resize, convert and add effects',
+  pdf: 'Merge, split and convert documents',
+  text: 'Count, clean and style writing',
+  developer: 'Format, encode and debug',
+  security: 'Passwords, encryption and privacy',
+  files: 'ZIP, compare and batch work',
+  media: 'Record and edit audio',
+};
 
 // Addresses: #/  #/c/images  #/t/resize  #/recent  #/favorites
 const readRoute = () => {
@@ -13,16 +27,14 @@ function Cards({ list, empty }) {
   return (
     <div className="grid">
       {list.map((tool) => {
-        // Fallback so one unknown category cannot blank the whole page.
-        const cat = categories.find((c) => c.id === tool.category) ?? { name: tool.category, color: '#d3dae3' };
+        const cat = catOf(tool.category);
         return (
-          <a key={tool.id} className="card" href={`#/t/${tool.id}`}>
-            <span className="cardtop">
-              <span className="chip" style={{ background: cat.color }}>{cat.name}</span>
-              <span className="muted">Open →</span>
+          <a key={tool.id} className="card" href={`#/t/${tool.id}`} style={{ '--tint': cat.color }}>
+            <span className="tile-icon"><Icon name={cat.id} size={22} /></span>
+            <span className="card-text">
+              <b>{tool.name}</b>
+              <span className="muted">{tool.desc}</span>
             </span>
-            <b>{tool.name}</b>
-            <span className="muted">{tool.desc}</span>
           </a>
         );
       })}
@@ -44,6 +56,37 @@ function About() {
         <details key={q}><summary>{q}</summary><p className="muted">{a}</p></details>
       ))}
     </section>
+  );
+}
+
+function Home({ onSearch }) {
+  return (
+    <>
+      <section className="hero">
+        <h1>Every small job,<br />one handy bench.</h1>
+        <p>{tools.length} free tools for pictures, PDFs, code and more. No sign-up. Your files are processed on your own device.</p>
+        <button className="hero-search" onClick={onSearch}>
+          <Icon name="search" /> <span>What do you want to do?</span> <kbd>Ctrl K</kbd>
+        </button>
+        <div className="popular">
+          {POPULAR.map((id) => tools.find((t) => t.id === id)).filter(Boolean).map((t) => (
+            <a key={t.id} href={`#/t/${t.id}`}>{t.name}</a>
+          ))}
+        </div>
+      </section>
+
+      <h2>Pick a category</h2>
+      <div className="cats">
+        {categories.map((c) => (
+          <a key={c.id} className="cat" href={`#/c/${c.id}`} style={{ '--tint': c.color }}>
+            <Icon name={c.id} size={30} />
+            <b>{c.name}</b>
+            <span>{ABOUT[c.id]}</span>
+            <small>{inCategory(c.id).length} tools</small>
+          </a>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -69,7 +112,7 @@ function Listing({ title, list, empty }) {
         </div>
       </div>
       {groups.length > 1 && (
-        <div className="row">
+        <div className="row pills">
           {['All', ...groups].map((g) => (
             <button key={g} className={g === group ? 'go' : ''} aria-pressed={g === group} onClick={() => setGroup(g)}>
               {g} ({g === 'All' ? list.length : list.filter((t) => t.group === g).length})
@@ -119,8 +162,8 @@ export default function App() {
   }, [tool?.id]);
 
   const byIds = (ids) => ids.map((id) => tools.find((t) => t.id === id)).filter(Boolean);
-  const link = (href, label, active) => (
-    <a className={active ? 'nav active' : 'nav'} href={href}>{label}</a>
+  const link = (href, icon, label, active) => (
+    <a className={active ? 'nav active' : 'nav'} href={href}><Icon name={icon} />{label}</a>
   );
 
   let content;
@@ -130,8 +173,9 @@ export default function App() {
     const Tool = tool.component;
     const saved = favs.includes(tool.id);
     content = (
-      <section className="bench">
+      <section className="bench" style={{ '--tint': catOf(tool.category).color }}>
         <div className="heading">
+          <span className="tile-icon"><Icon name={tool.category} size={24} /></span>
           <h1>{tool.name}</h1>
           <button aria-pressed={saved} onClick={() => setFavs(saved ? favs.filter((id) => id !== tool.id) : [...favs, tool.id])}>
             {saved ? '★ Saved' : '☆ Save'}
@@ -150,21 +194,26 @@ export default function App() {
   } else if (route.page === 'favorites') {
     content = <Listing key="favs" title="Favorites" list={byIds(favs)} empty="Open a tool and press Save to keep it here." />;
   } else {
-    content = <Listing key="all" title="All tools" list={tools} />;
+    content = (
+      <>
+        <Home onSearch={() => search.current.focus()} />
+        <Listing key="all" title="All tools" list={tools.map((t) => ({ ...t, group: catOf(t.category).name }))} />
+      </>
+    );
   }
 
   return (
     <div className={open ? 'layout' : 'layout closed'}>
       <aside>
-        <a className="brand" href="#/">PocketBench</a>
+        <a className="brand" href="#/"><span className="logo" aria-hidden="true" />PocketBench</a>
         <nav>
-          {link('#/', 'Home', route.page === '')}
-          {link('#/recent', 'Recent', route.page === 'recent')}
-          {link('#/favorites', 'Favorites', route.page === 'favorites')}
+          {link('#/', 'home', 'Home', route.page === '')}
+          {link('#/recent', 'recent', 'Recent', route.page === 'recent')}
+          {link('#/favorites', 'star', 'Favorites', route.page === 'favorites')}
           <p className="muted label">Categories</p>
           {categories.map((c) => (
             <a key={c.id} className={category?.id === c.id ? 'nav active' : 'nav'} href={`#/c/${c.id}`}>
-              <i style={{ background: c.color }} />
+              <span className="dot" style={{ background: c.color }}><Icon name={c.id} size={15} /></span>
               {c.name}
               <span className="count">{tools.filter((t) => (t.category === c.id || t.also === c.id)).length}</span>
             </a>
@@ -174,20 +223,20 @@ export default function App() {
 
       <div className="page">
         <header>
-          <button onClick={() => setOpen(!open)} aria-label="Show or hide sidebar" aria-expanded={open}>☰</button>
+          <button onClick={() => setOpen(!open)} aria-label="Show or hide sidebar" aria-expanded={open}><Icon name="menu" /></button>
           <span className="crumbs">
             <a href="#/">Dashboard</a>
             {category && <> / <a href={`#/c/${category.id}`}>{category.name}</a></>}
           </span>
           <input ref={search} type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tools (Ctrl+K)" aria-label="Search all tools" />
-          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? 'Light' : 'Dark'}
+          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
         </header>
         <main>
           {content}
-          <footer className="muted">PocketBench · Free browser tools. Add your name and contact details here.</footer>
+          <footer className="muted">PocketBench · Free browser tools by <a href="https://github.com/RohitBurungale" target="_blank" rel="noreferrer">Rohit Burungale</a></footer>
         </main>
       </div>
     </div>
